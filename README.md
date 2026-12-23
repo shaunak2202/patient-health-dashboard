@@ -1,80 +1,56 @@
 # Patient Health Dashboard
 
-A full-stack app for entering patient vitals and getting ML-based risk predictions — with SHAP explanations showing *why* the model made each call.
+A web app where you enter a patient's vitals, lab values and symptoms and get two risk predictions, cardiovascular risk and general severity, each with a chart of the features that pushed it up or down. The explanations come from SHAP.
 
-I built this to get hands-on with SHAP and explainability. I'd used scikit-learn plenty before but always treated the model as a black box. I wanted to see what it actually looks like to surface feature contributions in a usable UI, especially in a domain (healthcare) where "the model said so" isn't good enough.
+I built this to get hands-on with SHAP and explainability. I'd used scikit-learn plenty before but always treated the model as a black box. The full-stack side (React, Express, MongoDB) was new territory for me, so this was also a chance to wire those pieces together for real.
 
-The full-stack side (React, Express, MongoDB) was new territory for me — I'm more comfortable in Python/ML — so this was also a chance to wire those pieces together for real.
+**The models are trained on made-up data.** The 5,000 training patients are random, and their labels come from rules in `ml-service/train_model.py`. The predictions show how the app works and mean nothing medically.
 
----
+## Run it
 
-## What it does
-
-- Enter patient vitals, lab values, symptoms, and demographics via a tabbed form
-- Sends data to a Python microservice that runs two Random Forest classifiers
-- Returns **Cardiovascular Risk** and **General Severity** predictions (Low / Medium / High)
-- Visualizes SHAP values as a waterfall chart — red bars increase risk, green bars decrease it
-- Saves patient records to MongoDB so you can review past assessments
-
-
----
-
-## Stack
-
-| Layer | Tech |
-|-------|------|
-| Frontend | React 18, Vite, Tailwind CSS, Recharts |
-| Backend | Node.js, Express, Mongoose |
-| ML service | Python, FastAPI, scikit-learn, SHAP |
-| Database | MongoDB |
-
----
-
-## ML approach
-
-Two `RandomForestClassifier` models trained on 5,000 synthetic patients generated with realistic clinical distributions and rule-based labels.
-
-**Features (19):** age, sex, smoking status, family history, heart rate, systolic/diastolic BP, temperature, SpO₂, weight, BMI, blood glucose, cholesterol, HbA1c, creatinine, chest pain, shortness of breath, fatigue, dizziness.
-
-SHAP `TreeExplainer` runs on each prediction and returns the top 10 feature contributions. The UI renders these as a horizontal bar chart — the main thing I wanted to understand when I started this.
-
----
-
-## Running locally
-
-**Prerequisites:** Python 3.11+, Node 20+, MongoDB running on port 27017
+You need Python 3.11, Node 20 and MongoDB on port 27017.
 
 ```bash
-# One command — trains models, starts all 3 services
+python3.11 -m venv .venv && source .venv/bin/activate
 bash start-dev.sh
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+The script installs dependencies, trains the models, and starts all three services. Open http://localhost:3000. The ML service also has its own docs page at http://localhost:8000/docs.
 
-Or with Docker:
+With Docker: `docker compose up --build`.
+
+You can also call the ML service directly. With the 19 inputs for a 67-year-old smoker with chest pain and high blood pressure saved as `patient.json`:
+
+```console
+$ curl -s -X POST -H 'content-type: application/json' -d @patient.json localhost:8000/predict
+{"cardiovascular_risk":{"label":"High","probabilities":{"Low":0.0,"Medium":0.105,"High":0.895},
+ "shap_values":[{"feature":"Chest Pain","value":1.0,"shap_value":0.137}, ...
+```
+
+(rounded and shortened)
+
+## How it fits together
+
+```
+React (3000)  ->  Express (5050)  ->  FastAPI (8000)
+                       |
+                    MongoDB
+```
+
+Express forwards the vitals to the Python service, saves the patient together with the prediction, and returns both. The history page reads the last 50 records.
+
+The Python service holds two random forests (200 trees each, 19 inputs) that predict Low, Medium or High. SHAP runs on every request, for the class that was predicted. The API returns the ten largest contributions and the chart shows the top eight. Red bars push towards the predicted class and green bars push away from it.
+
+To change ports or the database address, copy `server/.env.example` to `server/.env`.
+
+## Tests
+
 ```bash
-docker compose up --build
+cd ml-service && pip install -r requirements-dev.txt && pytest
 ```
 
-The ML service auto-trains on first startup (~5 seconds). Models are saved to `ml-service/models/` and reused on restart.
+## Limits
 
-**Environment:** copy `server/.env.example` to `server/.env` and adjust if needed.
-
----
-
-## What I'd improve
-
-- **Real dataset** — the synthetic training data works for demonstration but I'd want to retrain on something like the [UCI Heart Disease dataset](https://archive.ics.uci.edu/dataset/45/heart+disease) or MIMIC for credible predictions
-- **Better model** — try XGBoost or a proper hyperparameter search; the RF was a starting point
-- **Auth** — right now there's no login, so all patients are shared; a real clinical tool would need per-provider access
-
----
-
-## Project structure
-
-```
-├── client/          # React frontend
-├── server/          # Express API + MongoDB
-├── ml-service/      # FastAPI + scikit-learn + SHAP
-└── docker-compose.yml
-```
+- Synthetic training data, as above. A real version would need something like the [UCI Heart Disease dataset](https://archive.ics.uci.edu/dataset/45/heart+disease).
+- No login. Everyone who can open the app sees every record, so don't enter real patient data.
+- The random forests are a starting point. No other model was compared.
