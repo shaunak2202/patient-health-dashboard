@@ -12,7 +12,7 @@ const CustomTooltip = ({ active, payload }) => {
       <p className={d.shap_value > 0 ? "text-red-600" : "text-green-600"}>
         SHAP: {d.shap_value > 0 ? "+" : ""}{d.shap_value.toFixed(4)}
         <span className="text-slate-400 ml-1">
-          ({d.shap_value > 0 ? "↑ increases risk" : "↓ decreases risk"})
+          ({d.shap_value > 0 ? "towards this prediction" : "away from this prediction"})
         </span>
       </p>
     </div>
@@ -31,7 +31,7 @@ export default function ShapChart({ shapValues, title }) {
     <div>
       <h4 className="text-sm font-semibold text-slate-700 mb-3">{title} — Top Feature Contributions</h4>
       <p className="text-xs text-slate-400 mb-4">
-        Red bars push risk <strong>higher</strong>; green bars push risk <strong>lower</strong>.
+        Red bars push <strong>towards</strong> the predicted level; green bars push <strong>away</strong> from it.
       </p>
       <ResponsiveContainer width="100%" height={260}>
         <BarChart data={data} layout="vertical" margin={{ left: 8, right: 24, top: 0, bottom: 0 }}>
