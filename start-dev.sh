@@ -18,7 +18,7 @@ echo "==> Installing server dependencies..."
 cd "$ROOT/server"
 npm install --silent
 
-echo "==> Starting Express server (port 5000)..."
+echo "==> Starting Express server (port 5050)..."
 node index.js &
 SERVER_PID=$!
 
@@ -33,7 +33,7 @@ CLIENT_PID=$!
 echo ""
 echo "All services started:"
 echo "  React  → http://localhost:3000"
-echo "  API    → http://localhost:5000"
+echo "  API    → http://localhost:5050"
 echo "  ML     → http://localhost:8000/docs"
 echo ""
 echo "Press Ctrl+C to stop all services."
