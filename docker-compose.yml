@@ -13,14 +13,14 @@ services:
     ports:
       - "8000:8000"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       retries: 5
 
   server:
     build: ./server
     ports:
-      - "5000:5000"
+      - "5050:5050"
     environment:
       MONGO_URI: mongodb://mongo:27017/patient_dashboard
       ML_SERVICE_URL: http://ml-service:8000
