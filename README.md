@@ -16,7 +16,6 @@ The full-stack side (React, Express, MongoDB) was new territory for me — I'm m
 - Visualizes SHAP values as a waterfall chart — red bars increase risk, green bars decrease it
 - Saves patient records to MongoDB so you can review past assessments
 
-![Dashboard screenshot — add one here]()
 
 ---
 
