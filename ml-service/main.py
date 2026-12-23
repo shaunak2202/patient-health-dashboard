@@ -67,19 +67,22 @@ def input_to_df(data: PatientInput) -> pd.DataFrame:
     return pd.DataFrame([row])
 
 
+def shap_for_class(explainer, df: pd.DataFrame, pred_class: int):
+    """SHAP values and base value of one row for the predicted class."""
+    values = explainer.shap_values(df)
+    if isinstance(values, list):  # shap < 0.45: one array per class
+        class_values = values[pred_class][0]
+    else:  # shap >= 0.45: (rows, features, classes)
+        class_values = values[0, :, pred_class]
+    return class_values, float(explainer.expected_value[pred_class])
+
+
 def build_result(model, explainer, df: pd.DataFrame, labels) -> RiskResult:
     proba = model.predict_proba(df)[0]
     pred_class = int(np.argmax(proba))
     label = labels[pred_class]
 
-    shap_vals = explainer.shap_values(df)
-    # For multi-class RF, shap_values returns list[array] — pick predicted class
-    if isinstance(shap_vals, list):
-        class_shap = shap_vals[pred_class][0]
-        base_val = float(explainer.expected_value[pred_class])
-    else:
-        class_shap = shap_vals[0]
-        base_val = float(explainer.expected_value)
+    class_shap, base_val = shap_for_class(explainer, df, pred_class)
 
     entries = [
         ShapEntry(
